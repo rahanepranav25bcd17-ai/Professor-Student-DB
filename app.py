@@ -5,18 +5,12 @@ from streamlit_gsheets import GSheetsConnection
 # --- PAGE CONFIGURATION ---
 st.set_page_config(page_title="College DB Portal", page_icon="🎓", layout="centered")
 
-# --- TITLE ---
-st.title("🎓 Student Database System")
-st.markdown("---")
-
 # --- CONNECT TO DATABASE ---
 conn = st.connection("gsheets", type=GSheetsConnection)
 
-# --- LOAD DATA FUNCTION ---
 def load_data():
     try:
         df = conn.read(worksheet="Sheet1", ttl=5)
-        # Ensure all columns exist
         expected_cols = ["App_No", "Name", "Father_Name", "Father_Work", "Address", "Phone", "Aadhar_No", "Photo_Link"]
         for col in expected_cols:
             if col not in df.columns:
@@ -31,14 +25,18 @@ if data is None:
     st.error("⚠️ Database Connection Failed. Please check secrets.")
     st.stop()
 
-# --- TABS ---
-tab1, tab2 = st.tabs(["📝 Student Registration", "👨‍🏫 Professor Dashboard"])
+# ==========================================
+# 🛑 SIDEBAR NAVIGATION (THE SECURITY FIX)
+# ==========================================
+st.sidebar.title("🏫 Navigation")
+page = st.sidebar.radio("Go to:", ["📝 Student Registration", "👨‍🏫 Professor Dashboard"])
 
 # ==========================================
-# MODE 1: STUDENT ENTRY
+# PAGE 1: STUDENT ENTRY
 # ==========================================
-with tab1:
-    st.write("### New Student Registration")
+if page == "📝 Student Registration":
+    st.title("🎓 Student Registration")
+    st.markdown("---")
     st.info("Please fill your details carefully. For Photos, paste a Google Drive link.")
 
     with st.form("entry_form", clear_on_submit=True):
@@ -77,14 +75,19 @@ with tab1:
                 st.warning("⚠️ Please fill all required fields (*)")
 
 # ==========================================
-# MODE 2: PROFESSOR DASHBOARD
+# PAGE 2: PROFESSOR DASHBOARD (SECURE)
 # ==========================================
-with tab2:
-    st.write("### 👨‍🏫 Faculty Search")
-    pwd = st.text_input("Enter Admin Password", type="password")
+elif page == "👨‍🏫 Professor Dashboard":
+    st.title("👨‍🏫 Faculty Search Portal")
+    st.markdown("---")
     
-    if pwd == "admin":  # PASSWORD IS 'admin'
+    # 🔒 The Password Lock
+    # Because we are on a new 'Page', this resets every time you come here!
+    pwd = st.text_input("🔑 Enter Admin Password to Unlock:", type="password")
+    
+    if pwd == "admin":  # Password is still 'admin'
         st.success("🔓 Access Granted")
+        
         query = st.text_input("🔎 Search by Name or ID:")
         
         if query:
@@ -110,5 +113,8 @@ with tab2:
         st.divider()
         with st.expander("📂 View Full Database"):
             st.dataframe(data)
+            
     elif pwd:
         st.error("❌ Wrong Password")
+    else:
+        st.info("Please enter password to view data.")
